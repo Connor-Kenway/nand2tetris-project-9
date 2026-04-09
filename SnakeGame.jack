@@ -1,0 +1,165 @@
+class SnakeGame {
+    field Snake snake;
+    field int foodX, foodY;
+    field int score;
+    field int delay;
+    field boolean gameOver;
+    field int seed;
+
+    constructor SnakeGame new() {
+        let score = 0;
+        let delay = 100;
+        let gameOver = false;
+        let seed = 12345;
+
+        let snake = Snake.new(16, 8);
+
+        let foodX = 24;
+        let foodY = 8;
+        return this;
+    }
+
+    method void dispose() {
+        do snake.dispose();
+        do Memory.deAlloc(this);
+        return;
+    }
+
+    method void run() {
+        var char key;
+        var boolean grow;
+
+        do drawBorder();
+        do drawScore();
+        do snake.draw();
+        do drawFood();
+
+        while (~gameOver) {
+            let key = Keyboard.keyPressed();
+
+            if (~(key = 0)) {
+                let seed = seed + key;
+            }
+
+            // Arrow keys: up=131, down=133, left=130, right=132
+            if (key = 131) { do snake.setDirection(1); }
+            if (key = 133) { do snake.setDirection(2); }
+            if (key = 130) { do snake.setDirection(3); }
+            if (key = 132) { do snake.setDirection(4); }
+
+            // Q to quit
+            if (key = 81) { let gameOver = true; }
+
+            let grow = false;
+            if ((snake.getHeadX() = foodX) & (snake.getHeadY() = foodY)) {
+            }
+
+            let grow = willEatFood();
+
+            if (~grow) {
+                do snake.eraseTail();
+            }
+
+            do snake.move(grow);
+
+            if (snake.checkWallCollision() | snake.checkSelfCollision()) {
+                let gameOver = true;
+            } else {
+                do snake.drawHead();
+
+                if (grow) {
+                    let score = score + 10;
+                    do drawScore();
+                    do spawnFood();
+                    do drawFood();
+
+                    if ((delay > 30) & ((score - ((score / 50) * 50)) = 0)) {
+                        let delay = delay - 10;
+                    }
+                }
+            }
+
+            do Sys.wait(delay);
+        }
+
+        do showGameOver();
+        return;
+    }
+
+    method boolean willEatFood() {
+        var int nextX, nextY;
+        let nextX = snake.getHeadX();
+        let nextY = snake.getHeadY();
+
+        if (snake.getDirection() = 1) { let nextY = nextY - 1; }
+        if (snake.getDirection() = 2) { let nextY = nextY + 1; }
+        if (snake.getDirection() = 3) { let nextX = nextX - 1; }
+        if (snake.getDirection() = 4) { let nextX = nextX + 1; }
+
+        return ((nextX = foodX) & (nextY = foodY));
+    }
+
+    method int random(int bound) {
+        let seed = seed * 1309;
+        let seed = seed + 13849;
+        if (seed < 0) { let seed = -seed; }
+        return seed - ((seed / bound) * bound);
+    }
+
+    method void spawnFood() {
+        var boolean placed;
+        let placed = false;
+        while (~placed) {
+            let foodX = random(30) + 1;   // columns 1-30 (inside border)
+            let foodY = random(14) + 1;   // rows 1-14 (inside border)
+            if (~(snake.occupies(foodX, foodY))) {
+                let placed = true;
+            }
+        }
+        return;
+    }
+
+    method void drawFood() {
+        var int sx, sy;
+        let sx = foodX * 16;
+        let sy = foodY * 16;
+        do Screen.setColor(true);
+        do Screen.drawRectangle(sx + 4, sy + 4, sx + 11, sy + 11);
+        return;
+    }
+
+    method void drawBorder() {
+        do Screen.clearScreen();
+        do Screen.setColor(true);
+        // Top and bottom lines
+        do Screen.drawLine(0, 0, 511, 0);
+        do Screen.drawLine(0, 255, 511, 255);
+        // Left and right lines
+        do Screen.drawLine(0, 0, 0, 255);
+        do Screen.drawLine(511, 0, 511, 255);
+        return;
+    }
+
+    method void drawScore() {
+        do Output.moveCursor(0, 2);
+        do Output.printString("Score: ");
+        do Output.printInt(score);
+        do Output.printString("  ");
+        return;
+    }
+
+    method void showGameOver() {
+        do Output.moveCursor(10, 20);
+        do Output.printString("GAME OVER");
+        do Output.moveCursor(12, 16);
+        do Output.printString("Final Score: ");
+        do Output.printInt(score);
+        do Output.moveCursor(14, 14);
+        do Output.printString("Press any key to exit");
+
+        while (Keyboard.keyPressed() = 0) {
+            do Sys.wait(50);
+        }
+        return;
+    }
+}

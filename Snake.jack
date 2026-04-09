@@ -1,0 +1,155 @@
+class Snake {
+    field Array xCoords;   // x positions
+    field Array yCoords;   // y positions
+    field int length;
+    field int maxLength;
+    field int direction;   // 1=up, 2=down, 3=left, 4=right
+
+    constructor Snake new(int startX, int startY) {
+        let maxLength = 128;
+        let xCoords = Array.new(maxLength);
+        let yCoords = Array.new(maxLength);
+        let length = 3;
+
+        let xCoords[0] = startX;
+        let yCoords[0] = startY;
+        let xCoords[1] = startX - 1;
+        let yCoords[1] = startY;
+        let xCoords[2] = startX - 2;
+        let yCoords[2] = startY;
+
+        let direction = 4; // moving right
+        return this;
+    }
+
+    method void dispose() {
+        do xCoords.dispose();
+        do yCoords.dispose();
+        do Memory.deAlloc(this);
+        return;
+    }
+
+    method int getHeadX() {
+        return xCoords[0];
+    }
+
+    method int getHeadY() {
+        return yCoords[0];
+    }
+
+    method int getLength() {
+        return length;
+    }
+
+    method int getDirection() {
+        return direction;
+    }
+
+    method void setDirection(int dir) {
+        if ((dir = 1) & (direction = 2)) { return; }
+        if ((dir = 2) & (direction = 1)) { return; }
+        if ((dir = 3) & (direction = 4)) { return; }
+        if ((dir = 4) & (direction = 3)) { return; }
+        let direction = dir;
+        return;
+    }
+
+    method void move(boolean grow) {
+        var int i;
+        var int newX, newY;
+
+        let newX = xCoords[0];
+        let newY = yCoords[0];
+
+        if (direction = 1) { let newY = newY - 1; } // up
+        if (direction = 2) { let newY = newY + 1; } // down
+        if (direction = 3) { let newX = newX - 1; } // left
+        if (direction = 4) { let newX = newX + 1; } // right
+
+        if (grow & (length < maxLength)) {
+            let i = length;
+            while (i > 0) {
+                let xCoords[i] = xCoords[i - 1];
+                let yCoords[i] = yCoords[i - 1];
+                let i = i - 1;
+            }
+            let length = length + 1;
+        } else {
+            let i = length - 1;
+            while (i > 0) {
+                let xCoords[i] = xCoords[i - 1];
+                let yCoords[i] = yCoords[i - 1];
+                let i = i - 1;
+            }
+        }
+
+        let xCoords[0] = newX;
+        let yCoords[0] = newY;
+        return;
+    }
+
+    method boolean checkSelfCollision() {
+        var int i;
+        let i = 1;
+        while (i < length) {
+            if ((xCoords[0] = xCoords[i]) & (yCoords[0] = yCoords[i])) {
+                return true;
+            }
+            let i = i + 1;
+        }
+        return false;
+    }
+
+    method boolean checkWallCollision() {
+        if (xCoords[0] < 0) { return true; }
+        if (xCoords[0] > 31) { return true; }
+        if (yCoords[0] < 0) { return true; }
+        if (yCoords[0] > 15) { return true; }
+        return false;
+    }
+
+    method boolean occupies(int x, int y) {
+        var int i;
+        let i = 0;
+        while (i < length) {
+            if ((xCoords[i] = x) & (yCoords[i] = y)) {
+                return true;
+            }
+            let i = i + 1;
+        }
+        return false;
+    }
+
+    method void draw() {
+        var int i;
+        let i = 0;
+        while (i < length) {
+            do drawCell(xCoords[i], yCoords[i], true);
+            let i = i + 1;
+        }
+        return;
+    }
+
+    method void eraseTail() {
+        do drawCell(xCoords[length - 1], yCoords[length - 1], false);
+        return;
+    }
+
+    method void drawHead() {
+        do drawCell(xCoords[0], yCoords[0], true);
+        return;
+    }
+
+    method void drawCell(int gridX, int gridY, boolean fill) {
+        var int screenX, screenY;
+        let screenX = gridX * 16;
+        let screenY = gridY * 16;
+        if (fill) {
+            do Screen.setColor(true);
+        } else {
+            do Screen.setColor(false);
+        }
+        do Screen.drawRectangle(screenX + 1, screenY + 1, screenX + 14, screenY + 14);
+        return;
+    }
+}
